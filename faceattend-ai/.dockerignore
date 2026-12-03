@@ -1,0 +1,12 @@
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+tests
+node_modules
+dist
+database/*.db
+uploads/backups/*
+uploads/profiles/*
+.env

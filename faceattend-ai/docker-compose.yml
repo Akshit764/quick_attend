@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: faceattend-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-faceattend}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-faceattend_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-faceattend_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-faceattend} -d ${POSTGRES_DB:-faceattend_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: faceattend-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-faceattend}:${POSTGRES_PASSWORD:-faceattend_pass}@postgres:5432/${POSTGRES_DB:-faceattend_db}
+      SECRET_KEY: ${SECRET_KEY:-production-secret-key-replace-me}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-production-jwt-secret-key-replace-me}
+      BIOMETRIC_ENCRYPTION_KEY: ${BIOMETRIC_ENCRYPTION_KEY:-}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
+      UPLOAD_DIR: /app/uploads
+      BACKUP_DIR: /app/uploads/backups
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./ml_models:/app/ml_models
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api
+        VITE_WS_BASE_URL: ws://localhost:8000/api
+    container_name: faceattend-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:

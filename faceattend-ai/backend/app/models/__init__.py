@@ -1,0 +1,33 @@
+from app.models.models import (
+    AttendanceRecord,
+    AttendanceSession,
+    AuditLog,
+    ClassRoom,
+    Course,
+    Department,
+    Enrollment,
+    FaceEmbedding,
+    Role,
+    Student,
+    Subject,
+    SystemSetting,
+    Teacher,
+    User,
+)
+
+__all__ = [
+    "Role",
+    "User",
+    "Department",
+    "Course",
+    "Teacher",
+    "Student",
+    "ClassRoom",
+    "Subject",
+    "Enrollment",
+    "FaceEmbedding",
+    "AttendanceSession",
+    "AttendanceRecord",
+    "AuditLog",
+    "SystemSetting",
+]
